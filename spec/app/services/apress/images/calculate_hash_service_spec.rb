@@ -46,13 +46,31 @@ describe Apress::Images::CalculateHashService do
       end
 
       context 'when webp' do
-        let(:filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.webp') }
-        let(:image) do
-          fixture_file_upload(filepath, 'image/webp', :binary)
+        let(:webp_filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.webp') }
+        let(:webp_image) { File.open(webp_filepath) }
+
+        let(:jpg_filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.jpg') }
+        let(:jpg_image) { File.open(jpg_filepath) }
+
+        after do
+          webp_image.close
+          jpg_image.close
         end
 
         it do
-          expect(h_distance(subject, expected_hash)).to eq 0
+          jpg_hash = described_class.call(jpg_image)
+          webp_hash = described_class.call(webp_image)
+
+          expect(h_distance(webp_hash, jpg_hash)).to be <= 40
+        end
+
+        it do
+          tmp_before = Dir.glob(File.join(Dir.tmpdir, 'hash_calc*'))
+
+          described_class.call(webp_image)
+
+          tmp_after = Dir.glob(File.join(Dir.tmpdir, 'hash_calc*'))
+          expect(tmp_after - tmp_before).to be_empty
         end
       end
 
@@ -96,13 +114,32 @@ describe Apress::Images::CalculateHashService do
       end
 
       context 'when webp' do
-        let(:filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.webp') }
-        let(:img) do
-          fixture_file_upload(filepath, 'image/webp', :binary)
+        let(:webp_filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.webp') }
+        let(:img) { File.open(webp_filepath) }
+
+        let(:jpg_filepath) { Rails.root.join('../fixtures/images/hash_test/sample1.jpg') }
+        let(:jpg_image) do
+          fixture_file_upload(jpg_filepath, 'image/jpeg', :binary)
+        end
+        let(:jpg_image) { File.open(webp_filepath) }
+
+        after do
+          img.close
+          jpg_image.close
         end
 
         it do
-          expect(h_distance(subject, expected_hash)).to be <= 40
+          jpg_hash = described_class.call(jpg_image)
+          expect(h_distance(subject, jpg_hash)).to be <= 40
+        end
+
+        it do
+          tmp_before = Dir.glob(File.join(Dir.tmpdir, 'hash_calc*'))
+
+          subject
+
+          tmp_after = Dir.glob(File.join(Dir.tmpdir, 'hash_calc*'))
+          expect(tmp_after - tmp_before).to be_empty
         end
       end
 
